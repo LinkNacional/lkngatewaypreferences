@@ -2,6 +2,6 @@
 
 return [
     'name' => 'lkngatewaypreferences',
-    'version' => '1.7.4',
+    'version' => '1.7.5',
     'resources_path' => __DIR__ . '/resources',
 ];

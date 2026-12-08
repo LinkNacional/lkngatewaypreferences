@@ -479,7 +479,7 @@ add_hook('ShoppingCartValidateCheckout', 1, function ($vars): array {
     }
 
     $currentUser = new CurrentUser();
-    $clientId = (int) $currentUser->client()->id;
+    $clientId = (int) ($currentUser->client()?->id ?? 0);
 
     try {
         if ($clientId > 0) {
