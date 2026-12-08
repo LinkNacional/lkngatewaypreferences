@@ -1,3 +1,7 @@
+# 1.7.5 08/12/26
+- `ShoppingCartValidateCheckout`: cliente resolvido com `?->id` (guest checkout nao pode estourar TypeError)
+- `PrefByClientController::createOrEditSummaryPage`: `userid` ausente/invalido nao chega ao repository (sem TypeError/warning)
+
 # 1.7.4 08/12/26
 - Seguranca: buscas de cliente por id/nome/dominio/email passam a usar bindings (`Client::getClientsByType`, `PrefByClientRepository::indexByType`) — eliminava SQL injection via `search-string`/`searchText`
 - `api.php`: aceita somente POST com JSON e mesma origem; removido fallback para `$_POST` (mitiga CSRF)
