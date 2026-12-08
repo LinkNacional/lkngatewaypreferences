@@ -394,21 +394,26 @@ add_hook('DailyCronJob', 1, function ($vars): void {
     if (lkngatewaypreferencescheck_license() !== true) return;
     if (!Config::setting('enable_auto_cancel')) return;
 
-    $skipZeroAmount = Config::setting('skip_zero_amount');
-    $query = Capsule::table('tblorders')->where('status', 'Pending');
-    
-    if ($skipZeroAmount) {
-        $query->where('amount', '>', 0);
-    }
-    
-    $pendingOrders = $query->get(['id', 'userid', 'status', 'date', 'total', 'amount', 'paymentmethod']);
+    try {
+        $skipZeroAmount = Config::setting('skip_zero_amount');
+        $query = Capsule::table('tblorders')->where('status', 'Pending');
 
-    if (count($pendingOrders) === 0) return;
-
-    foreach ($pendingOrders as $orderData) {
-        if (AutoCancel::shouldCancel($orderData->id, (array) $orderData)) {
-            AutoCancel::cancelOrder($orderData->id);
+        if ($skipZeroAmount) {
+            $query->where('amount', '>', 0);
         }
+
+        $pendingOrders = $query->get(['id', 'userid', 'status', 'date', 'amount', 'paymentmethod']);
+
+        if (count($pendingOrders) === 0) return;
+
+        foreach ($pendingOrders as $orderData) {
+            if (AutoCancel::shouldCancel($orderData->id, (array) $orderData)) {
+                AutoCancel::cancelOrder($orderData->id);
+            }
+        }
+    } catch (\Throwable $e) {
+        // This add-on must never abort the remaining DailyCronJob hooks.
+        Logger::log('[AutoCancel] DailyCronJob failed', ['error' => $e->getMessage()]);
     }
 });
 

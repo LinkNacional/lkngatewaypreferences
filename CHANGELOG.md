@@ -1,3 +1,9 @@
+# 1.7.3 08/12/26
+- Hook `DailyCronJob` (auto-cancel): removida a coluna `total` da consulta a `tblorders` — a coluna não existe no WHMCS e o `SQLSTATE[42S22]` abortava todo o restante do cron diário (`lib/hooks.php:398`)
+- Hook agora protegido por `try/catch`: falha do auto-cancel é registrada em log e não interrompe os demais hooks do `DailyCronJob`
+- `AutoCancel::shouldCancel()` usa apenas `date`/`status`; sem mudança de comportamento
+- `lkngatewaypreferences.json` sincronizado com a versão real (estava em 1.7.1 desde a 1.7.2)
+
 # 1.7.2 25/11/26
 - Corrige HTTP 500 em `viewinvoice.php` para clientes sem linha em `mod_lkngatewaypreferences_by_client`: `first('gateways')` retorna null e o encadeamento `->gateways` estourava `Attempt to read property "gateways" on null` (`PrefByClientRepository::getOne`, linha 27)
 - Mesma guarda aplicada em `PrefByCountryRepository::getOne` e `getGlobalPref` (falha idêntica quando não existe registro do país/global)
