@@ -27,19 +27,19 @@ final class GeneralSettingsController extends AbstractController
         $viewParams = [];
 
         if (isset($_POST['update-general-settings'])) {
-            $enableFraudChange = strip_tags($_POST['enable-fraudchange']);
+            $enableFraudChange = strip_tags($_POST['enable-fraudchange'] ?? '');
             $this->repository->storeOrUpdate('enable_fraudchange', $enableFraudChange);
 
-            $enableNotes = strip_tags($_POST['enable-notes']);
+            $enableNotes = strip_tags($_POST['enable-notes'] ?? '');
             $this->repository->storeOrUpdate('enable_notes', $enableNotes);
 
-            $enableLog = strip_tags($_POST['enable-log']);
+            $enableLog = strip_tags($_POST['enable-log'] ?? '');
             $this->repository->storeOrUpdate('enable_log', $enableLog);
 
-            $lknLicense = strip_tags($_POST['lkn-license']);
+            $lknLicense = strip_tags($_POST['lkn-license'] ?? '');
             $this->repository->storeOrUpdate('lkn_license', $lknLicense);
 
-            $fraudCronHook = strip_tags($_POST['fraud-cron-hook']);
+            $fraudCronHook = strip_tags($_POST['fraud-cron-hook'] ?? 'AfterCronJob');
             $this->repository->storeOrUpdate('fraud_cron_hook', $fraudCronHook);
 
             $skipZeroAmount = strip_tags($_POST['skip-zero-amount'] ?? '');

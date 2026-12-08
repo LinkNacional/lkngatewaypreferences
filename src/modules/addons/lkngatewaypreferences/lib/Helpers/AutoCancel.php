@@ -34,10 +34,14 @@ final class AutoCancel
         }
 
         // Calculate days since order creation
-        $orderDateTime = new \DateTime($orderDate);
-        $now = new \DateTime();
-        $interval = $now->diff($orderDateTime);
-        $daysPassed = $interval->days;
+        try {
+            $orderDateTime = new \DateTime($orderDate);
+            $now = new \DateTime();
+            $interval = $now->diff($orderDateTime);
+            $daysPassed = $interval->days;
+        } catch (\Throwable $e) {
+            return false;
+        }
 
         // Check if enough days have passed
         if ($daysPassed < $autoCancelDays) {

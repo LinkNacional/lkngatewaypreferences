@@ -115,14 +115,25 @@ function lkngatewaypreferences_output($vars): void
         return;
     }
 
-    $controllerInstance = match ($controller) {
-        'by-country' => new PrefByCountryController(),
-        'by-client' => new PrefByClientController(),
-        'by-fraud' => new PrefByFraudController(),
-        'general' => new GeneralSettingsController()
-    };
+    // Nomes de controller/metodo vem da request: nunca chamar metodo arbitrario.
+    $controllers = [
+        'by-country' => PrefByCountryController::class,
+        'by-client' => PrefByClientController::class,
+        'by-fraud' => PrefByFraudController::class,
+        'general' => GeneralSettingsController::class
+    ];
 
-    echo $controllerInstance->$method();
+    if (!isset($controllers[$controller])) {
+        $controller = 'general';
+    }
+
+    if ($method !== 'create') {
+        $method = 'create';
+    }
+
+    $controllerClass = $controllers[$controller];
+
+    echo (new $controllerClass())->$method();
 }
 
 function lkngatewaypreferences_upgrade($vars): void

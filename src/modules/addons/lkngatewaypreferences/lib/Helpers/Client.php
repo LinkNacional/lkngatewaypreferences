@@ -6,22 +6,26 @@ use WHMCS\Database\Capsule;
 
 final class Client
 {
-    public static function getCountry(int $clientId): ?string
+    public static function getCountry(int $clientId): string
     {
-        return Capsule::table('tblclients')
+        $country = Capsule::table('tblclients')
             ->where('id', $clientId)
             ->first('country')
-            ->country;
+            ?->country;
+
+        return $country ? (string) $country : '';
     }
 
     public static function getClientIdByInvoiceId(int $invoiceId): ?int
     {
-        return Capsule::table('tblinvoices')
+        $clientId = Capsule::table('tblinvoices')
             ->where('tblinvoices.id', $invoiceId)
             ->join('tblclients', 'tblinvoices.userid', '=', 'tblclients.id')
             ->select('tblclients.id')
             ->first()
-            ->id;
+            ?->id;
+
+        return $clientId ? (int) $clientId : null;
     }
 
     public static function getClientInvoiceGatewayCode(int $invoiceId): ?string
@@ -29,7 +33,7 @@ final class Client
         return Capsule::table('tblinvoices')
             ->where('id', $invoiceId)
             ->first('paymentmethod')
-            ->paymentmethod;
+            ?->paymentmethod;
     }
 
     /**
@@ -66,7 +70,7 @@ final class Client
         switch ($type) {
             case 'id':
                 $res = $table
-                ->whereRaw('INSTR(CONCAT("", id), "' . $search . '")')
+                ->whereRaw('INSTR(CONCAT("", id), ?)', [$search])
                 ->where('status', 'LIKE', 'Active')
                 ->take(20)
                 ->get();
@@ -74,7 +78,7 @@ final class Client
 
             case 'name':
                 $res = $table
-                ->whereRaw('INSTR(CONCAT(CONCAT(firstname, " "), lastname), "' . $search . '")')
+                ->whereRaw('INSTR(CONCAT(CONCAT(firstname, " "), lastname), ?)', [$search])
                 ->where('status', 'LIKE', 'Active')
                 ->take(20)
                 ->get();
@@ -83,14 +87,15 @@ final class Client
             case 'domain':
                 $res = $table
                 ->crossJoin(Capsule::raw('`tbldomains` on `tblclients`.`id` = `tbldomains`.`userid`'))
-                ->whereRaw('INSTR(`tbldomains`.`domain`, "' . $search . '") and (`tblclients`.`status` LIKE "Active")')
+                ->whereRaw('INSTR(`tbldomains`.`domain`, ?)', [$search])
+                ->where('tblclients.status', 'Active')
                 ->take(20)
                 ->get();
                 break;
 
             case 'email':
                 $res = $table
-                ->whereRaw('INSTR(email, "' . $search . '")')
+                ->whereRaw('INSTR(email, ?)', [$search])
                 ->where('status', 'LIKE', 'Active')
                 ->take(20)
                 ->get();

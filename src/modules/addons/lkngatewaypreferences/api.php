@@ -26,9 +26,40 @@ if (!$clientLogged) {
     exit;
 }
 
-$request = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    http_response_code(405);
+    exit;
+}
 
-if (!isset($request['a'])) {
+$request = json_decode((string) file_get_contents('php://input'), true);
+
+if (!is_array($request) || !isset($request['a'])) {
+    http_response_code(400);
+    exit;
+}
+
+// Sem token CSRF no WHMCS para addons: exige JSON e mesma origem.
+// Form-post cross-site (text/plain/form-urlencoded) nao passa por aqui.
+$host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+$origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+$referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+$fetchSite = (string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '');
+$sameOrigin = ($fetchSite === 'same-origin');
+
+foreach ([$origin, $referer] as $url) {
+    if ($url === '') {
+        continue;
+    }
+
+    $parsedHost = parse_url($url, PHP_URL_HOST);
+
+    if ($parsedHost && $host && strcasecmp((string) $parsedHost, preg_replace('/:\d+$/', '', $host)) === 0) {
+        $sameOrigin = true;
+    }
+}
+
+if (!$sameOrigin) {
+    http_response_code(403);
     exit;
 }
 
