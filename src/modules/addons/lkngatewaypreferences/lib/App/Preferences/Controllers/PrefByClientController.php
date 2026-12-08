@@ -55,7 +55,8 @@ final class PrefByClientController extends AbstractController
     public function createOrEditSummaryPage(): string
     {
         $paymentMethodsList = PreferencesService::getActive(true);
-        $currentClientPrefs = $this->repository->getOne(strip_tags($_GET['userid'])) ?? [];
+        $clientId = (int) ($_GET['userid'] ?? 0);
+        $currentClientPrefs = $clientId > 0 ? $this->repository->getOne($clientId) : [];
 
         $prefsPerPage = isset($_GET['per-page']) ? strip_tags($_GET['per-page']) : 15;
         $currentPage = isset($_GET['page']) ? strip_tags($_GET['page']) : 1;
