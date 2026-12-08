@@ -39,10 +39,10 @@ final class PrefByFraudController extends AbstractController
         $viewParams = [];
 
         if (isset($_POST['update-fraud-settings'])) {
-            $enableFraudChange = strip_tags($_POST['enable-fraud-gateways']);
+            $enableFraudChange = strip_tags($_POST['enable-fraud-gateways'] ?? '');
             $this->repository->storeOrUpdate('enable_fraud_gateways', $enableFraudChange);
 
-            if (is_array($_POST['order-fraud-gateway'])) {
+            if (is_array($_POST['order-fraud-gateway'] ?? null)) {
                 $orderFraudGatewayCodes = array_map('strip_tags', $_POST['order-fraud-gateway']);
                 $this->repository->storeOrUpdate('order_fraud_gateway', $orderFraudGatewayCodes);
             }
