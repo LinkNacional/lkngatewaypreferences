@@ -29,7 +29,7 @@ abstract class VersionUpgrade
         return Capsule::table('mod_lkngatewaypreferences_settings')
         ->where('setting', 'latest_version')
         ->first('value')
-        ->value;
+        ?->value;
     }
 
     final public static function getDismissNewVersionAlert(): ?bool
@@ -37,6 +37,6 @@ abstract class VersionUpgrade
         return Capsule::table('mod_lkngatewaypreferences_settings')
         ->where('setting', 'new_version_dismiss_on_admin_home')
         ->first('value')
-        ->value;
+        ?->value;
     }
 }

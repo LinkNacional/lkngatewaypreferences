@@ -10,12 +10,10 @@ final class GeneralSettingsRepository extends AbstractRepository
 
     public function getOne(string $setting): ?string
     {
-        $value = $this->query()
+        return $this->query()
             ->where('setting', $setting)
             ->first('value')
-            ->value;
-
-        return $value;
+            ?->value;
     }
 
     public function storeOrUpdate(string $setting, mixed $value): void

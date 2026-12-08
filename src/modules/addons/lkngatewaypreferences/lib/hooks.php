@@ -29,20 +29,23 @@ add_hook('AdminAreaClientSummaryActionLinks', 1, function ($vars): array {
 
 add_hook('AdminClientServicesTabFields', 1, function ($vars): void {
     if (lkngatewaypreferencescheck_license() !== true) return;
-    $clientId = strip_tags($_GET['userid']);
+    $clientId = (int) ($_GET['userid'] ?? 0);
+    if ($clientId <= 0) return;
     echo PreferencesService::renderPreferencesScript($clientId, 'paymentmethod');
 });
 
 add_hook('AdminClientDomainsTabFields', 1, function ($vars): void {
     if (lkngatewaypreferencescheck_license() !== true) return;
-    $clientId = strip_tags($_GET['userid']);
+    $clientId = (int) ($_GET['userid'] ?? 0);
+    if ($clientId <= 0) return;
     echo PreferencesService::renderPreferencesScript($clientId, 'paymentmethod');
 });
 
 add_hook('AdminAreaHeadOutput', 1, function ($vars): string {
     if (str_contains($_SERVER['PHP_SELF'], 'clientsinvoices.php')) {
         if (lkngatewaypreferencescheck_license() !== true) return '';
-        $clientId = strip_tags($_GET['userid']);
+        $clientId = (int) ($_GET['userid'] ?? 0);
+        if ($clientId <= 0) return '';
         return PreferencesService::renderPreferencesScript($clientId, 'paymentmethod');
     }
     return '';
@@ -51,19 +54,28 @@ add_hook('AdminAreaHeadOutput', 1, function ($vars): string {
 add_hook('ClientAreaPageViewInvoice', 1, function ($vars): void {
     if (lkngatewaypreferencescheck_license() !== true) return;
 
-    $currentGateway = $vars['paymentmodule'];
-    $clientId = $vars['clientsdetails']['client_id'];
-    $invoiceId = $vars['invoiceid'];
+    $currentGateway = (string) ($vars['paymentmodule'] ?? '');
+    $invoiceId = (int) ($vars['invoiceid'] ?? 0);
+    $clientId = (int) ($vars['clientsdetails']['client_id'] ?? 0);
+
+    if ($clientId <= 0 && $invoiceId > 0) {
+        $clientId = (int) (Client::getClientIdByInvoiceId($invoiceId) ?? 0);
+    }
+
+    if ($clientId <= 0) return;
 
     $allowedGateways = PreferencesService::getAllowed($clientId);
 
-    if (!in_array($currentGateway, $allowedGateways, true)) {
-        localAPI('UpdateInvoice', [
+    if (count($allowedGateways) > 0 && !in_array($currentGateway, $allowedGateways, true)) {
+        $response = localAPI('UpdateInvoice', [
             'invoiceid' => $invoiceId,
             'paymentmethod' => $allowedGateways[0]
         ]);
-        header('Refresh:0');
-        exit;
+
+        if (($response['result'] ?? '') === 'success') {
+            header('Refresh:0');
+            exit;
+        }
     }
     echo PreferencesService::renderPreferencesScript($clientId, 'gateway');
 });
@@ -71,7 +83,8 @@ add_hook('ClientAreaPageViewInvoice', 1, function ($vars): void {
 add_hook('ClientAreaHeadOutput', 1, function ($vars): string {
     if (isset($_GET['action']) && $_GET['action'] === 'details') {
         if (lkngatewaypreferencescheck_license() !== true) return '';
-        $clientId = $vars['clientsdetails']['client_id'];
+        $clientId = (int) ($vars['clientsdetails']['client_id'] ?? 0);
+        if ($clientId <= 0) return '';
         return PreferencesService::renderPreferencesScript($clientId, 'paymentmethod');
     }
     return '';
@@ -79,13 +92,15 @@ add_hook('ClientAreaHeadOutput', 1, function ($vars): string {
 
 add_hook('AdminInvoicesControlsOutput', 1, function ($vars): string {
     if (lkngatewaypreferencescheck_license() !== true) return '';
-    $clientId = $vars['userid'];
+    $clientId = (int) ($vars['userid'] ?? 0);
+    if ($clientId <= 0) return '';
     return PreferencesService::renderPreferencesScript($clientId, 'paymentmethod');
 });
 
 add_hook('AdminClientProfileTabFields', 1, function ($vars): void {
     if (lkngatewaypreferencescheck_license() !== true) return;
-    $clientId = $vars['client_id'];
+    $clientId = (int) ($vars['client_id'] ?? 0);
+    if ($clientId <= 0) return;
     echo PreferencesService::renderPreferencesScript($clientId, 'paymentmethod');
 });
 
@@ -94,12 +109,14 @@ add_hook('AdminHomepage', 1, function ($vars) {
     if ($mustDismissAlert) return;
 
     $currentAdminDetails = localAPI('GetAdminDetails');
-    $adminPermissons = $currentAdminDetails['allowedpermissions'];
+    $adminPermissons = (string) ($currentAdminDetails['allowedpermissions'] ?? '');
 
     if (!str_contains($adminPermissons, 'Configure Addon Modules')) return;
 
     $newVersion = VersionUpgrade::getNewVersion();
     $currentVersion = Config::constant('version');
+
+    if (!$newVersion) return;
 
     if (version_compare($newVersion, $currentVersion, '>')) {
         return View::render('views.hooks.admin_homepage.index', [
@@ -113,9 +130,9 @@ add_hook('ShoppingCartCheckoutOutput', 1, function ($vars): string {
     if (lkngatewaypreferencescheck_license() !== true) return '';
 
     $currentUser = new CurrentUser();
-    $clientId = $currentUser->client()->id;
+    $clientId = (int) ($currentUser->client()?->id ?? 0);
 
-    if (!$clientId) return '';
+    if ($clientId <= 0) return '';
 
     $allowedGateways = PreferencesService::getAllowed($clientId);
     $activeGateways = PreferencesService::getActive(true);
@@ -132,10 +149,16 @@ add_hook('ShoppingCartCheckoutOutput', 1, function ($vars): string {
 add_hook('InvoiceCreation', 1, function ($vars): void {
     if (lkngatewaypreferencescheck_license() !== true) return;
 
-    $invoiceId = $vars['invoiceid'];
+    $invoiceId = (int) ($vars['invoiceid'] ?? 0);
+    if ($invoiceId <= 0) return;
+
     $clientId = Client::getClientIdByInvoiceId($invoiceId);
+    if (!$clientId) return;
 
     $allowedGatewaysForClient = (new GetAllowedGatewaysForClientService($clientId))->run();
+
+    if (count($allowedGatewaysForClient) === 0) return;
+
     $invoiceGatewayCode = Client::getClientInvoiceGatewayCode($invoiceId);
 
     if (!in_array($invoiceGatewayCode, $allowedGatewaysForClient, true)) {
@@ -159,8 +182,12 @@ add_hook('FraudOrder', 1, function ($vars): void {
     $enableFraudGateways = Config::setting('enable_fraud_gateways');
     $skipZeroAmount = Config::setting('skip_zero_amount');
     $lang = Lang::getModuleLang();
-    
-    $orderId = $vars['orderid'];
+
+    $orderId = (int) ($vars['orderid'] ?? 0);
+
+    if ($orderId <= 0) return;
+
+    try {
 
     $orderInfo = Capsule::table('tblorders')
         ->where('id', $orderId)
@@ -237,10 +264,14 @@ add_hook('FraudOrder', 1, function ($vars): void {
             }
         }
     }
+
+    } catch (\Throwable $e) {
+        Logger::log('[FraudOrder] hook failed', ['orderId' => $orderId, 'error' => $e->getMessage()]);
+    }
 });
 
 
-if (!function_exists('lknGwProcessFraudOrders')) {
+if (!function_exists('lknGwProcessFraudOrdersInner')) {
     /**
      * Processa pedidos com status Fraud (gateway preferido + status Pending).
      *
@@ -250,7 +281,7 @@ if (!function_exists('lknGwProcessFraudOrders')) {
      *  - UpdateClient/UpdateInvoice so quando o gateway realmente difere;
      *  - limite de 25 mudancas de status por execucao, para nao travar o checkout.
      */
-    function lknGwProcessFraudOrders(): void
+    function lknGwProcessFraudOrdersInner(): void
     {
         if (lkngatewaypreferencescheck_license() === false) {
             return;
@@ -370,6 +401,21 @@ if (!function_exists('lknGwProcessFraudOrders')) {
                     }
                 }
             }
+        }
+    }
+}
+
+if (!function_exists('lknGwProcessFraudOrders')) {
+    /**
+     * Wrapper protege o cron: falha no processamento de fraude nao pode
+     * interromper os hooks seguintes de AfterCronJob/AfterFraudCheck.
+     */
+    function lknGwProcessFraudOrders(): void
+    {
+        try {
+            lknGwProcessFraudOrdersInner();
+        } catch (\Throwable $e) {
+            Logger::log('[Fraud] cron processing failed', ['error' => $e->getMessage()]);
         }
     }
 }

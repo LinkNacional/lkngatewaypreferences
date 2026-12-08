@@ -1,3 +1,14 @@
+# 1.7.4 08/12/26
+- Seguranca: buscas de cliente por id/nome/dominio/email passam a usar bindings (`Client::getClientsByType`, `PrefByClientRepository::indexByType`) — eliminava SQL injection via `search-string`/`searchText`
+- `api.php`: aceita somente POST com JSON e mesma origem; removido fallback para `$_POST` (mitiga CSRF)
+- Pagina do addon: controller/metodo com allowlist (nao executa mais metodo arbitrario de `$_REQUEST['r']`)
+- Hooks: guards de `client_id`/`userid` nulos e de lista de gateways vazia; corrige `TypeError` em `getUnallowedGateways()` (client area `action=details`) e evita `paymentmethod` null / loop de refresh
+- `VersionUpgrade`, `GeneralSettingsRepository`, `PrefByFraudRepository`: leitura null-safe (some o `Attempt to read property "value" on null` no admin)
+- `GeneralSettingsController`/`PrefByFraudController`: chaves de checkbox ausentes tratadas (`?? ''`)
+- Processamento de fraude no cron protegido por `try/catch` (nao aborta `AfterCronJob`/`AfterFraudCheck`)
+- `AutoCancel`: data invalida tratada; `UpdateClientPendingInvoicesGatewayEvent` loga so ids/resultado (sem payload de fatura)
+- `lkngatewaypreferences.json` sincronizado em 1.7.4
+
 # 1.7.3 08/12/26
 - Hook `DailyCronJob` (auto-cancel): removida a coluna `total` da consulta a `tblorders` — a coluna não existe no WHMCS e o `SQLSTATE[42S22]` abortava todo o restante do cron diário (`lib/hooks.php:398`)
 - Hook agora protegido por `try/catch`: falha do auto-cancel é registrada em log e não interrompe os demais hooks do `DailyCronJob`

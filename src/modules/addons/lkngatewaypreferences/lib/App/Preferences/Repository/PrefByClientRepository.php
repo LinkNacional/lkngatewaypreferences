@@ -65,7 +65,7 @@ final class PrefByClientRepository extends AbstractRepository
             case 'id':
                 $res = Capsule::table('tblclients')
                 ->select('id', 'firstname', 'lastname', 'email')
-                ->whereRaw('INSTR(CONCAT("", id), "' . $search . '")')
+                ->whereRaw('INSTR(CONCAT("", id), ?)', [$search])
                 ->where('status', 'LIKE', 'Active')
                 ->join($this->table, "{$this->table}.client_id", '=', 'tblclients.id')
                 ->select(
@@ -80,7 +80,7 @@ final class PrefByClientRepository extends AbstractRepository
             case 'name':
                 $res = Capsule::table('tblclients')
                 ->select('id', 'firstname', 'lastname', 'email')
-                ->whereRaw('INSTR(CONCAT(CONCAT(firstname, " "), lastname), "' . $search . '")')
+                ->whereRaw('INSTR(CONCAT(CONCAT(firstname, " "), lastname), ?)', [$search])
                 ->where('status', 'LIKE', 'Active')
                 ->join($this->table, "{$this->table}.client_id", '=', 'tblclients.id')
                 ->select(
@@ -100,7 +100,10 @@ final class PrefByClientRepository extends AbstractRepository
                     $this->query()->raw("CONCAT(tblclients.firstname, ' ', tblclients.lastname) as client_name")
                 )
                 ->join($this->table, "{$this->table}.client_id", '=', 'tblclients.id')
-                ->crossJoin(Capsule::raw('`tbldomains` on `tblclients`.`id` = `tbldomains`.`userid` where INSTR(`tbldomains`.`domain`, "' . $search . '") and (`tblclients`.`status` LIKE "Active")'))
+                ->join('tbldomains', 'tblclients.id', '=', 'tbldomains.userid')
+                ->whereRaw('INSTR(`tbldomains`.`domain`, ?)', [$search])
+                ->where('tblclients.status', 'Active')
+                ->distinct()
                 ->offset($offset)
                 ->limit($prefsPerPage)
                 ->get();
@@ -109,7 +112,7 @@ final class PrefByClientRepository extends AbstractRepository
             case 'email':
                 $res = Capsule::table('tblclients')
                 ->select('id', 'firstname', 'lastname', 'email')
-                ->whereRaw('INSTR(email, "' . $search . '")')
+                ->whereRaw('INSTR(email, ?)', [$search])
                 ->where('status', 'LIKE', 'Active')
                 ->join($this->table, "{$this->table}.client_id", '=', 'tblclients.id')
                 ->select(

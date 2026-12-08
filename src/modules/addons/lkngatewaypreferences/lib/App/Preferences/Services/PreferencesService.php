@@ -66,7 +66,9 @@ final class PreferencesService
         $prefByCountryRepository = new PrefByCountryRepository();
 
         $clientCountry = Client::getCountry($clientId);
-        $clientCountryGateways = $prefByCountryRepository->getOne($clientCountry);
+        $clientCountryGateways = $clientCountry !== ''
+            ? $prefByCountryRepository->getOne($clientCountry)
+            : [];
 
         if (count($clientCountryGateways) > 0 && !License::doesUserExceedPrefsOnFreePlan('country')) {
             return $clientCountryGateways;
@@ -87,6 +89,12 @@ final class PreferencesService
      */
     public static function getActive(bool $withDisplayName = false): array
     {
+        $methods = localAPI('GetPaymentMethods')['paymentmethods']['paymentmethod'] ?? [];
+
+        if (!is_array($methods)) {
+            return [];
+        }
+
         return array_map(
             function (array $method) use ($withDisplayName): string|array {
                 if ($withDisplayName) {
@@ -98,7 +106,7 @@ final class PreferencesService
 
                 return $method['module'];
             },
-            localAPI('GetPaymentMethods')['paymentmethods']['paymentmethod']
+            $methods
         );
     }
 

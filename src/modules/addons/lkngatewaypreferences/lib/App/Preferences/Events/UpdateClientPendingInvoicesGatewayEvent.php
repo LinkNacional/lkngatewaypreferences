@@ -10,7 +10,15 @@ final class UpdateClientPendingInvoicesGatewayEvent
 {
     public static function run(int $clientId): void
     {
+        if ($clientId <= 0) {
+            return;
+        }
+
         $allowedGateways = PreferencesService::getAllowed($clientId);
+
+        if (count($allowedGateways) === 0) {
+            return;
+        }
 
         $invoices = localAPI(
             'GetInvoices',
@@ -21,9 +29,13 @@ final class UpdateClientPendingInvoicesGatewayEvent
             ]
         );
 
-        $log = $invoices;
+        $invoices = $invoices['invoices']['invoice'] ?? [];
 
-        $invoices = $invoices['invoices']['invoice'];
+        if (!is_array($invoices)) {
+            return;
+        }
+
+        $updated = [];
 
         foreach ($invoices as $invoice) {
             if (!in_array($invoice['paymentmethod'], $allowedGateways, true)) {
@@ -35,15 +47,18 @@ final class UpdateClientPendingInvoicesGatewayEvent
                     ]
                 );
 
-                $log[] = [
+                $updated[] = [
                     'id' => $invoice['id'],
                     'currentGateway' => $invoice['paymentmethod'],
                     'newGateway' => $allowedGateways[0],
-                    'updateInvoiceResponse' => $response
+                    'result' => $response['result'] ?? 'unknown'
                 ];
             }
         }
 
-        Logger::log(Lang::getModuleLang()['log_update_invoice_allowed_gateways'], [$log]);
+        Logger::log(
+            Lang::getModuleLang()['log_update_invoice_allowed_gateways'],
+            ['clientId' => $clientId, 'updated' => $updated]
+        );
     }
 }
