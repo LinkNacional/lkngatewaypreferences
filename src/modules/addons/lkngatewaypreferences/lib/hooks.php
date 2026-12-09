@@ -517,6 +517,14 @@ add_hook('ShoppingCartValidateCheckout', 1, function ($vars): array {
     }
 
     if (!in_array($posted, array_map('strval', $allowed), true)) {
+        // Monitoramento: registra no Activity Log do WHMCS toda tentativa bloqueada.
+        if (function_exists('logActivity')) {
+            logActivity(
+                'Gateway Preferences: gateway bloqueado no checkout: ' . $posted
+                . ' (client ' . $clientId . ')'
+            );
+        }
+
         return [Lang::text('Payment method unavailable for the selected country.')];
     }
 

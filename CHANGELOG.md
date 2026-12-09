@@ -1,3 +1,6 @@
+# 1.7.6 09/12/26
+- `ShoppingCartValidateCheckout`: registra no Activity Log do WHMCS cada gateway bloqueado (gateway + client id), permitindo medir a frequencia de bloqueios
+
 # 1.7.5 08/12/26
 - `ShoppingCartValidateCheckout`: cliente resolvido com `?->id` (guest checkout nao pode estourar TypeError)
 - `PrefByClientController::createOrEditSummaryPage`: `userid` ausente/invalido nao chega ao repository (sem TypeError/warning)
